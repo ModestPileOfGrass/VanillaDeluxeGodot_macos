@@ -108,7 +108,7 @@ void ModelRender::DrawRenderObject() {
 }
 
 void ModelRender::FlushGlobalState() {
-    ((void (*)(ModelRender *)) NNS_G3dGlbFlushP)(this);
+    NNS_G3dGlbFlushP();
 }
 
 void ModelRender::DrawWithScale(Vec3 *scale) {

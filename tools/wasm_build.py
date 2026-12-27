@@ -112,9 +112,12 @@ def main():
     run(["wasm-ld", *link, "--export-all", "--no-gc-sections", "--global-base=65536", f"-Map={mapfile}",
          *start, *objs, OUT / "groups.o", *LIBS, "-o", wasm])
     check_layout(mapfile.read_text(), ranges)
+    # A call that does not fit its function compiles to a trap without any warning. Fail here instead of in the game.
+    bad = sorted(set(re.findall(rb"[\w.$]+_bitcast_invalid", wasm.read_bytes())))
+    if bad: sys.exit("mismatched calls: " + ", ".join(b.decode() for b in bad))
     final = OUT / "core.asyncified.wasm"
     run(["wasm-opt", "--enable-simd", "--enable-bulk-memory", "--enable-sign-ext", "--enable-mutable-globals",
-         "--enable-nontrapping-float-to-int", "--asyncify", "-O1", "-g", wasm, "-o", final])
+         "--enable-nontrapping-float-to-int", "--fpcast-emu", "--pass-arg=max-func-params@32", "--asyncify", "-O1", "-g", wasm, "-o", final])
     print(f"built {final} ({final.stat().st_size >> 20} MB), {sum(len(c) for _, c in built.values())} overlay constructors")
     if "--smoke" in sys.argv:
         smoke = subprocess.run(["wasmer", "run", str(final)], capture_output=True, text=True)

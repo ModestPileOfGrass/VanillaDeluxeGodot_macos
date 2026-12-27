@@ -130,7 +130,7 @@ void InitSystem(void) {
     OS_EnableIrqMask(1);
     masterEnableValue = reg_OS_IME;
     reg_OS_IME = 1;
-    ((void (*)(u32)) OS_EnableInterrupts)(1);
+    OS_EnableInterrupts();
     GX_VBlankIntr(1);
     isMultiBootChild = ConnectionMB_IsMultiBootChild();
     NopBeforeResetDisplayRegisters();

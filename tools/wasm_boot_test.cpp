@@ -5,6 +5,24 @@
 #include <stdlib.h>
 #include "hw.h"
 
+// What tells a stalled game from a drawing problem.
+extern "C" uint16_t gPreviousKind, gCurrentKind, gRequestedKind;  // scenes; 0x181 = none
+extern "C" int32_t gElapsedFrames;                                // counts the game's main loop
+extern "C" uint8_t gSleepFlags;
+
+static unsigned reg(unsigned offset, int bytes) {
+    unsigned v = 0;
+    for (int i = bytes - 1; i >= 0; i--) v = v << 8 | hw_io[offset + i];
+    return v;
+}
+static void report(void) {
+    printf("  scene: previous %x, current %x, requested %x; main loop %d; sleep %x\n",
+           gPreviousKind, gCurrentKind, gRequestedKind, (int) gElapsedFrames, gSleepFlags);
+    printf("  display: control %08x/%08x, brightness %04x/%04x, power %04x, status %04x\n",
+           reg(0, 4), reg(0x1000, 4), reg(0x6c, 2), reg(0x106c, 2), reg(0x304, 2), reg(4, 2));
+    printf("  interrupts: master %x, enabled %08x, pending %08x\n", reg(0x208, 2), reg(0x210, 4), reg(0x214, 4));
+}
+
 static void put32(uint8_t *p, uint32_t v) { p[0] = v, p[1] = v >> 8, p[2] = v >> 16, p[3] = v >> 24; }
 
 static void save_picture(unsigned frame) {
@@ -48,8 +66,8 @@ int main(int argc, char **argv) {
     const unsigned frames = argc > 2 ? (unsigned) atoi(argv[2]) : 600;
     static int16_t sound[2048 * 2];
     for (unsigned i = 1; i <= frames; i++) {
-        if (i <= 5 || i % 60 == 0) printf("frame %u\n", i);
         hw_step(0, -1, -1);
+        if (i <= 5 || i % 60 == 0) printf("frame %u\n", i), report();
         for (int n; (n = snd_ready()) > 0;) snd_mix(sound, n > 2048 ? 2048 : n);
         if (i % 120 == 0 || i == frames) save_picture(i);
     }
